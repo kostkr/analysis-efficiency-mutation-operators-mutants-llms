@@ -151,6 +151,7 @@
 \renewcommand\appendixpagename{Dodatki}
 
 \renewcommand\lstlistingname{Pseudokod}
+\renewcommand\lstlistlistingname{Spis pseudokodów}
 
 \newcommand{\AR}[1]{\todo[inline, color=blue!30]{AR: #1}}
 \newcommand{\MM}[1]{\todo[inline, color=green!30]{MM: #1}}
@@ -265,6 +266,9 @@
 
     \newpage
     \listoftables
+
+    \newpage
+    \lstlistoflistings
 
     \newpage
 
@@ -405,7 +409,7 @@
     \begin{figure}[H]
         \centering
         \includegraphics[width=1\textwidth]{images/proces-testowania-mutacyjnego.png}
-        \caption{Proces testowania mutacyjnego}
+        \caption{Proces testowania mutacyjnego.}
         \label{fig:proces}
     \end{figure}
 
@@ -623,9 +627,9 @@
             Math & commons-math & 104 & 1-11, 13-103, 105-106 \\ \hline
             Mockito & mockito & 37 & 1-25, 27-38 \\ \hline
             Time & joda-time & 26 & 1-20, 22-27 \\ \hline
-            \textbf{Razem} & & \textbf{843} & - \\ \hline
+            \textbf{Razem} & - & \textbf{843} & - \\ \hline
         \end{tabular}
-        \caption{Zbiór rzeczywistych defektów z Defects4J}
+        \caption{Zbiór rzeczywistych defektów z Defects4J.}
         \label{tab:defects4j}
     \end{table}
 
@@ -866,7 +870,7 @@
             Average Mutant Generation Time & AMGT & Średni czas wytworzenia jednego mutanta & RQ3 \\ \hline
             Cost per Useful Mutant & CPUM & Efektywny koszt uzyskania jednego użytecznego mutanta & RQ3 \\ \hline
         \end{tabular}
-        \caption{Definicja metryk}
+        \caption{Definicja metryk.}
         \label{tab:metryki}
     \end{table}
 
@@ -939,59 +943,74 @@
     Podejście to zostało zastosowane w celu normalizacji danych wejściowych i zachowania balansu między długością kontekstu a efektywnością przetwarzania danych wejściowych.
     Dla każdej jednostki tworzony jest dynamiczny prompt zawierający kod źródłowy wraz z numerami linii, „few-shot” przykłady mutantów oraz instrukcja określająca format wyjściowy, w jakim mają być zwracane wyniki.
 
+    W procesie generacji zastosowano "skill" definiujący prompt systemowy opisujący rolę eksperta w testowaniu mutacyjnym.
+    Prompt systemowy określa kontekst działania modelu oraz definiuje ogólne zasady generacji potrzebne do tworzenia realistycznych mutantów.
+    Zapewnia generowanie realistycznych i syntaktycznie poprawnych mutantów oraz gwarantuje spójność wyników niezależnie od analizowanego fragmentu kodu.
 
-    \begin{lstlisting}[basicstyle=\small\ttfamily,frame=single,numbers=none]
-    System: You are an expert in mutation testing. Make small
-    realistic code changes that imitate real bugs, producing
-    syntactically valid and likely compilable single-line mutants
-    that reveal weak tests.
+    \begin{table}[H]
+        \centering
+        \small
+        \begin{tabular}{|p{17cm}|}
+            \hline
+            \textbf{System prompt} \\ \hline
+            \texttt{You are an expert in mutation testing. Make small realistic code changes that imitate real bugs, producing syntactically valid and likely compilable single-line mutants that reveal weak tests.} \\ \hline
+        \end{tabular}
+        \caption{Prompt systemowy używany do generowania mutantów przez LLM.}
+        \label{tab:system_prompt}
+    \end{table}
 
-
-
-    User: Above is the original code. Your task is to generate '6'
-    high-value mutants, (notice: mutant refers to the mutant in
-    software testing - subtle code changes that reveal weak tests)
-    in:
-
-      45:  public static int compare(int a, int b) {
-      46:      if (a > b) {
-      47:          return 1;
-      48:      }
-      49:      return 0;
-      50:  }
-
-    Refer to these examples:
-
-    {
-    ...
-      "precode": 'if (a > 0 && b > 0) {',
-      "aftercode": 'if (a > 0 || b > 0) {',
-    ...
-      "precode": 'if (index >= size) {',
-      "aftercode": 'if (index > size) {',
-    ...
-      "precode": 'for (int i = 0; i < list.size(); i++) {',
-      "aftercode": 'for (int i = 0; i <= list.size(); i++) {',
-    ...
-      "precode": 'total = total + price;',
-      "aftercode": 'total = total - price;',
-    ...
-      "precode": 'c = bin_op.apply(b, a);',
-      "aftercode": 'c = bin_op.apply(a, b);',
-    ...
-    }
-
-    #Requirement:
-    1. Provide generated mutants directly
-    2. A mutation can only occur on one line
-    3. Your output must be like:
-       [ { "line": 123, "precode": "", "aftercode": "", "rule": "" } ],
-       where "line" represents the 1-based absolute line number of the mutated line,
-       "precode" represents the original line of code before mutation and it can not be empty,
-       "aftercode" represents the mutated line of code after mutation and should be a valid line replacement,
-       "rule" is a short mutation-operator name, for example "Conditionals Boundary"
-    4. Prohibit generating the exact same mutants
-    \end{lstlisting}
+    \begin{table}[H]
+        \centering
+        \small
+        \begin{tabular}{|p{17cm}|}
+            \hline
+            \textbf{User prompt} \\ \hline
+            \texttt{Above is the original code. Your task is to generate '6'} \newline
+            \texttt{high-value mutants, (notice: mutant refers to the mutant in} \newline
+            \texttt{software testing - subtle code changes that reveal weak tests)} \newline
+            \texttt{in:} \newline
+            \newline
+            \texttt{~~45:~~public static int compare(int a, int b) \{} \newline
+            \texttt{~~46:~~~~~~if (a > b) \{} \newline
+            \texttt{~~47:~~~~~~~~~~return 1;} \newline
+            \texttt{~~48:~~~~~~\}} \newline
+            \texttt{~~49:~~~~~~return 0;} \newline
+            \texttt{~~50:~~\}} \newline
+            \newline
+            \texttt{Refer to these examples:} \newline
+            \texttt{\{} \newline
+            \texttt{...} \newline
+            \texttt{~~"precode": 'if (a > 0 \&\& b > 0) \{',} \newline
+            \texttt{~~"aftercode": 'if (a > 0 || b > 0) \{',} \newline
+            \texttt{...} \newline
+            \texttt{~~"precode": 'if (index >= size) \{',} \newline
+            \texttt{~~"aftercode": 'if (index > size) \{',} \newline
+            \texttt{...} \newline
+            \texttt{~~"precode": 'for (int i = 0; i < list.size(); i++) \{',} \newline
+            \texttt{~~"aftercode": 'for (int i = 0; i <= list.size(); i++) \{',} \newline
+            \texttt{...} \newline
+            \texttt{~~"precode": 'total = total + price;',} \newline
+            \texttt{~~"aftercode": 'total = total - price;',} \newline
+            \texttt{...} \newline
+            \texttt{~~"precode": 'c = bin\_op.apply(b, a);',} \newline
+            \texttt{~~"aftercode": 'c = bin\_op.apply(a, b);',} \newline
+            \texttt{...} \newline
+            \texttt{\}} \newline
+            \newline
+            \texttt{\#Requirement:} \newline
+            \texttt{1. Provide generated mutants directly} \newline
+            \texttt{2. A mutation can only occur on one line} \newline
+            \texttt{3. Your output must be like:} \newline
+            \texttt{~~~[ \{ "line": 123, "precode": "", "aftercode": "", "rule": "" \} ],} \newline
+            \texttt{~~~where "line" represents the 1-based absolute line number of the mutated line,} \newline
+            \texttt{~~~"precode" represents the original line of code before mutation and it can not be empty,} \newline
+            \texttt{~~~"aftercode" represents the mutated line of code after mutation and should be a valid line replacement,} \newline
+            \texttt{~~~"rule" is a short mutation-operator name, for example "Conditionals Boundary"} \newline
+            \texttt{4. Prohibit generating the exact same mutants} \\ \hline
+        \end{tabular}
+        \caption{Prompt użytkownika używany do generowania mutantów przez LLM.}
+        \label{tab:user_prompt}
+    \end{table}
 
     Prompt jest budowany dynamicznie gdzie celowa liczba mutantów jest równa liczbie linii w danym fragmencie kodu, a numeracja linii odpowiada ich pozycjom w pliku źródłowym.
     Przykłady few-shot zostały dobrane w taki sposób, aby reprezentować różne typy mutacji spotykanych w rzeczywistym kodzie.
@@ -1067,7 +1086,7 @@
             Compilability Mutation Rate & 100,00\% & 88,00\% & 88,15\% \\ \hline
             Duplication Mutation Rate & 0,00\% & 7,24\% & 10,11\% \\ \hline
             Equivalent Mutation Rate & 31,43\% & 30,40\% & 28,94\% \\ \hline
-            LLM New Mutant Rate & NA & 13,75\% & 15,23\% \\ \hline
+            LLM New Mutant Rate & - & 13,75\% & 15,23\% \\ \hline
             Real Bug Detection Rate & 98,70\% & 97,98\% & 98,34\% \\ \hline
             Average Ochiai Rate & 22,66\% & 23,57\% & 24,37\% \\ \hline
             Coupling Rate & 29,28\% & 36,10\% & 37,35\% \\ \hline
@@ -1076,7 +1095,7 @@
             Average Mutant Generation Time & 0,047s & 1,280s & 2,422s \\ \hline
             Cost per Useful Mutant & 22,44s & 30,15s & 29,68s \\ \hline
         \end{tabular}
-        \caption{Ogólne metryki jakościowe mutantów}
+        \caption{Ogólne metryki jakościowe mutantów.}
         \label{tab:ogolne}
     \end{table}
 
@@ -1105,7 +1124,7 @@
             Mockito & 903 & 970 & 917 & 100.0 & 82.3 & 82.7 & 88.8 & 80.0 & 81.6 & 49.7 & 47.2 & 46.8 \\ \hline
             Time & 2789 & 1121 & 1124 & 100.0 & 94.6 & 91.0 & 79.4 & 77.5 & 79.3 & 24.3 & 41.0 & 42.3 \\ \hline
         \end{tabular}
-        \caption{Metryki jakościowe w podziale na projekty 1}
+        \caption{Metryki jakościowe dla projektów (część 1) Chart, Cli, Closure, Codec, Collections, Compress, Csv, Gson, JacksonCore, JacksonDatabind, JacksonXml, Jsoup, JxPath, Lang, Math, Mockito i Time.}
         \label{tab:per_project_1}
     \end{table}
 
@@ -1134,7 +1153,7 @@
             Mockito & 20.2 & 22.0 & 16.3 & 6.0 & 6.6 & 5.1 & 97.3 & 94.6 & 91.9 & 22.4 & 25.3 \\ \hline
             Time & 19.6 & 25.0 & 24.5 & 4.8 & 8.8 & 7.9 & 96.2 & 100.0 & 100.0 & 11.3 & 12.6 \\ \hline
         \end{tabular}
-        \caption{Metryki jakościowe w podziale na projekty 2}
+        \caption{Metryki jakościowe dla projektów (część 2) Chart, Cli, Closure, Codec, Collections, Compress, Csv, Gson, JacksonCore, JacksonDatabind, JacksonXml, Jsoup, JxPath, Lang, Math, Mockito i Time.}
         \label{tab:per_project_2}
     \end{table}
 
@@ -1152,8 +1171,9 @@
             Model & Porównywalne użyteczne mutanty & Nowe mutanty & LLM-NMR \\ \hline
             Gemma4-26b-A4 & 32 015 & 4 402 & \textbf{13,75\%} \\ \hline
             Qwen3.6-35b-A3 & 29 974 & 4 565 & \textbf{15,23\%} \\ \hline
-            Łącznie & & \textbf{8 967} & \\ \hline
+            Łącznie & \textbf{61 989} & \textbf{8 967} & 14,47\% \\ \hline
         \end{tabular}
+        \caption{Porównanie liczby nowych mutantów LLM bez odpowiedników wśród mutantów PIT.}
     \end{table}
 
     Oznacza to, że 13,75\% użytecznych mutantów modelu Gemma4-26b-A4 i 15,23\% modelu Qwen3.6-35b-A3 nie ma odpowiedników wśród mutantów PIT (ani syntaktycznie, ani pod względem profilu testów).
@@ -1183,9 +1203,9 @@
             Mutanty obiektowe & 180 & 185 & 365 & 4,1\% & 97,3\% \\ \hline
             Mutanty integracyjne & 99 & 75 & 174 & 1,9\% & 98,3\% \\ \hline
             \textbf{Nowe wzorce} & \textbf{1 883} & \textbf{1 954} & \textbf{3 837} & \textbf{42,8\%} & \textbf{96,1\%} \\ \hline
-            \textbf{Łącznie} & \textbf{4 402} & \textbf{4 565} & \textbf{8 967} & \textbf{100\%} & \\ \hline
+            \textbf{Łącznie} & \textbf{4 402} & \textbf{4 565} & \textbf{8 967} & \textbf{100\%} & - \\ \hline
         \end{tabular}
-        \caption{Nowe mutanty LLM według rodzin operatorów PIT}
+        \caption{Nowe mutanty LLM według rodzin operatorów PIT.}
         \label{tab:rodziny}
     \end{table}
 
@@ -1195,14 +1215,14 @@
     \begin{figure}[H]
         \centering
         \includegraphics[width=0.9\textwidth]{images/rq1_pit_family_distribution.png}
-        \caption{Rozkład nowych mutantów LLM według rodzin operatorów PIT}
+        \caption{Rozkład nowych mutantów LLM według rodzin operatorów PIT.}
         \label{fig:pit_family}
     \end{figure}
 
     \begin{figure}[H]
         \centering
         \includegraphics[width=0.9\textwidth]{images/rq1_kill_rate_by_family.png}
-        \caption{Współczynnik zabicia nowych mutantów LLM według rodziny operatorów}
+        \caption{Współczynnik zabicia nowych mutantów LLM według rodziny operatorów.}
         \label{fig:kill_rate}
     \end{figure}
 
@@ -1213,7 +1233,6 @@
 
     \begin{footnotesize}
         \begin{longtable}{|p{4.2cm}|c|c|p{7cm}|}
-            \caption{Wzorce mutacyjne spoza PIT}\label{tab:spoza_pit}\\
             \hline
             Kategoria & Liczba & Udział & Dlaczego jest nowa \\ \hline
             \endfirsthead
@@ -1248,6 +1267,10 @@
             Zmiana typu zmiennej & 3 & 0,1\% & PIT nie zmienia deklarowanego typu zmiennej (boolean $\rightarrow$ Boolean) \\ \hline
         \end{longtable}
     \end{footnotesize}
+    \begin{center}
+        \small
+        Tabela 7.6: Kategorie mutantów LLM nieposiadających odpowiedników wśród klasycznych operatorów mutacyjnych.
+    \end{center}
 
     \textbf{1. Podstawienie wartości null} (17,1\%, n = 658)
 
@@ -1637,7 +1660,7 @@ private Boolean serializable;
     \begin{figure}[H]
         \centering
         \includegraphics[width=0.9\textwidth]{images/rq1_beyond_classic_patterns.png}
-        \caption{Rozkład wzorców transformacji nowych mutantów LLM spoza katalogu PIT}
+        \caption{Rozkład wzorców transformacji nowych mutantów LLM spoza katalogu PIT.}
         \label{fig:beyond_classic}
     \end{figure}
 
@@ -1668,6 +1691,8 @@ private Boolean serializable;
             \textbf{Not Subsumed} & Mutant jest wykrywany, ale wyłącznie przez testy niezwiązane z badanym defektem & Aktywny, lecz niepowiązany z defektem \\ \hline
             \textbf{Not Detected} & Mutant przeżył wszystkie testy & Ekwiwalentny lub zbyt słaby, by zauważyć różnicę \\ \hline
         \end{tabular}
+        \caption{Klasyfikacja relacji między mutantem a profilem testowym badanego defektu.}
+        \label{tab:mutant_defect_relation}
     \end{table}
 
     Kategorie \textit{Strong} i \textit{Strong+Extra} łącznie odwzorowują odsetek mutantów, które bezpośrednio symulują badany defekt.
@@ -1688,7 +1713,7 @@ private Boolean serializable;
             \textbf{Not Detected} & 31,43\% & 30,40\% & 28,94\% \\ \hline
             \textbf{Strong + Strong+Extra} & \textbf{20,34\%} & \textbf{24,24\%} & \textbf{25,64\%} \\ \hline
         \end{tabular}
-        \caption{Klasyfikacja sprzężenia mutantów}
+        \caption{Klasyfikacja sprzężenia mutantów.}
         \label{tab:coupling}
     \end{table}
 
@@ -1700,7 +1725,7 @@ private Boolean serializable;
     \begin{figure}[H]
         \centering
         \includegraphics[width=0.9\textwidth]{images/rq1_coupling_categorization.png}
-        \caption{Klasyfikacja mutantów według podobieństwa do rzeczywistych defektów}
+        \caption{Klasyfikacja mutantów według podobieństwa do rzeczywistych defektów.}
         \label{fig:coupling}
     \end{figure}
 
@@ -1717,7 +1742,7 @@ private Boolean serializable;
             HAOR & 2,14\% & 2,14\% & 3,08\% \\ \hline
             HOMR & 4,51\% & 6,94\% & 7,45\% \\ \hline
         \end{tabular}
-        \caption{Metryki podobieństwa mutantów do rzeczywistych defektów}
+        \caption{Metryki podobieństwa mutantów do rzeczywistych defektów.}
         \label{tab:podobienstwo}
     \end{table}
 
@@ -1749,7 +1774,7 @@ private Boolean serializable;
             EMR & 31,43\% & 30,40\% & 28,94\% & $-$1,03 / $-$2,49 pp \\ \hline
             Mutation Score & 68,57\% & 69,60\% & 71,06\% & +1,03 / +2,49 pp \\ \hline
         \end{tabular}
-        \caption{Metryki jakości generacji}
+        \caption{Metryki jakości generacji.}
         \label{tab:jakosc_gen}
     \end{table}
 
@@ -1769,7 +1794,7 @@ private Boolean serializable;
             CPUM & 22,44s & 30,15s & 29,68s \\ \hline
             Mnożnik AMGT względem PIT & 1 & \textbf{27} & \textbf{52} \\ \hline
         \end{tabular}
-        \caption{Metryki czasowe i kosztowe}
+        \caption{Metryki czasowe i kosztowe.}
         \label{tab:czas}
     \end{table}
 
@@ -1791,7 +1816,6 @@ private Boolean serializable;
     \clearpage
     \openany
     \chapter{Podsumowanie i wnioski}
-    \openright
 
     Przeanalizowane wyniki badania wskazują, że mutanty LLM mają istotny wpływ na efektywność testowania mutacyjnego.
     LLM generują mutanty, których klasyczne narzędzia nie są w stanie wygenerować, w tym nowe typy mutantów, które nie są zdefiniowane w PIT.
